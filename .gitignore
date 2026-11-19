@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+cache/
+books/
+.DS_Store
