@@ -68,6 +68,8 @@ def main() -> None:
     p.add_argument("--cache", default="cache", help="cache directory (default: ./cache)")
     p.add_argument("--refresh", action="store_true", help="re-download pages instead of using cache")
     p.add_argument("--delay", type=float, default=1.0, help="seconds between requests")
+    p.add_argument("--max-wait", type=float, default=None, metavar="MINUTES",
+                   help="give up retrying USCCB after this many minutes (default: keep trying)")
     p.add_argument("--html", action="store_true", help="also save the intermediate HTML")
     a = p.parse_args()
 
@@ -88,9 +90,13 @@ def main() -> None:
     if not llm.enabled:
         print("(reflections disabled: --llm none)")
 
-    path = build_range(start, end, out=out, cache_dir=Path(a.cache), llm=llm,
-                       region=a.region, page_size=a.size, sections=sections,
-                       refresh=a.refresh, save_html=a.html, delay=a.delay)
+    try:
+        path = build_range(start, end, out=out, cache_dir=Path(a.cache), llm=llm,
+                           region=a.region, page_size=a.size, sections=sections,
+                           refresh=a.refresh, save_html=a.html, delay=a.delay,
+                           max_wait_minutes=a.max_wait)
+    except KeyboardInterrupt:
+        sys.exit("\nStopped. Everything fetched so far is saved — run the same command to continue.")
     print(f"\n✓ wrote {path}")
 
 

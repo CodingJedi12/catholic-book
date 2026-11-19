@@ -176,6 +176,8 @@ def get_hour(f: Fetcher, d: date, which: str, region: str = "usa") -> tuple[Hour
 
 WEEKDAY = re.compile(r"\b(of|in) (the )?week\b|\bweekday\b|^(monday|tuesday|wednesday|thursday|"
                      r"friday|saturday|sunday)\b(?!.*\b(saint|st\.?|blessed|our lady)\b)", re.I)
+# US civil observances with proper Masses but no saint: pick a saint as on a weekday.
+CIVIL = re.compile(r"^(thanksgiving|independence) day\b", re.I)
 _TITLES = re.compile(r"\b(saints?|st\.?|sts\.?|blessed|bl\.?|pope|priest|bishop|martyrs?|"
                      r"virgin|abbot|religious|doctor|of the church|and|companions?|his|her)\b", re.I)
 
@@ -197,7 +199,7 @@ def _pick_saint_section(sections, celebration: str, optional: list[str]):
     main = [(h, b) for h, b in sections if not is_other(h)]
     others = [(h, b) for h, b in sections if is_other(h)]
 
-    if celebration and not WEEKDAY.search(celebration):
+    if celebration and not WEEKDAY.search(celebration) and not CIVIL.search(celebration):
         for h, b in main:
             if _matches(h, celebration):
                 return h, b, "celebration"
@@ -259,46 +261,3 @@ def get_about_today(f: Fetcher, d: date, region: str = "usa") -> AboutToday:
     info.description_html = render_blocks(desc)
     info.description_text = "\n\n".join(b.text for b in desc)
     return info
-
-MASS_SECTION = re.compile(
-    r"^(first reading|second reading|third reading|reading [123i]+|responsorial psalm|"
-    r"psalm|gospel acclamation|alleluia|acclamation|verse before the gospel|"
-    r"sequence|gospel)\b[:\s]*(.*)$", re.I)
-
-
-def get_mass_readings(f: Fetcher, d: date, region: str = "usa"):
-    """Fallback Mass readings from Universalis (used when USCCB blocks us)."""
-    from .usccb import MassReadings, Reading
-
-    out = MassReadings()
-    page = f.get(_url(d, "mass", region))
-    if not page:
-        return out
-    blocks = page_blocks(page)
-    out.title = _celebration_from(blocks)
-    current = None
-
-    def close():
-        if current and current[2]:
-            name, cit, body = current
-            out.readings.append(Reading(name=name, citation=cit, html=render_blocks(body),
-                                        text="\n".join(b.text for b in body)))
-
-    started = False
-    for b in blocks:
-        m = MASS_SECTION.match(b.text) if (b.kind == "h" or len(b.text) < 90) else None
-        if m and b.kind == "h":
-            close()
-            started = True
-            current = (m.group(1).strip().title().replace("Of", "of"), m.group(2).strip(" ·"), [])
-            continue
-        if not started:
-            continue
-        if HOUR_STOP.search(b.text) or re.search(r"^christian art|^about today|^dates$", b.text, re.I):
-            break
-        if len(b.text) < 80 and NOISE.search(b.text):
-            continue
-        current[2].append(b)
-    close()
-    out.ok = bool(out.readings)
-    return out

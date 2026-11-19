@@ -77,3 +77,8 @@ strong { font-weight: 600; }
                padding-left: 8pt; margin-bottom: 0.14in; }
 .saint-notes h4 { font-style: normal; font-size: 9.5pt; margin: 4pt 0; }
 .saint-region { text-align: center; font-size: 8.5pt; font-style: italic; color: #6b6257; margin: -3pt 0 8pt; }
+.mass-option { margin: 0.2in 0 0.12in; text-align: center; break-after: avoid; }
+.mass-option:first-child { margin-top: 0; }
+.option-title { font-weight: 500; font-size: 12pt; margin: 0; }
+.option-meta { font-size: 8.5pt; color: #6b6257; }
+.selection-note { font-style: italic; font-size: 9pt; color: #6b6257; text-align: center; margin-bottom: 0.12in; }
