@@ -1,0 +1,79 @@
+/* Book typography — tuned for half-letter (5.5" × 8.5") but scales to letter/A5. */
+
+@page {
+  margin: 0.6in 0.55in 0.65in 0.55in;
+  @top-center {
+    content: string(dayname);
+    font: italic 8pt "EB Garamond", "Cormorant Garamond", Garamond, Georgia, serif;
+    color: #6b6257;
+  }
+  @bottom-center {
+    content: counter(page);
+    font: 8.5pt "EB Garamond", Garamond, Georgia, serif;
+    color: #6b6257;
+  }
+}
+@page :first { @top-center { content: none; } @bottom-center { content: none; } }
+@page cover { margin: 0; @top-center { content: none; } @bottom-center { content: none; } }
+@page toc { @top-center { content: "Contents"; } }
+
+html { font-family: "EB Garamond", "Cormorant Garamond", Garamond, "Palatino Linotype", Georgia, serif;
+       font-size: 10.5pt; line-height: 1.38; color: #231f1a; }
+body { margin: 0; }
+p { margin: 0 0 0.45em; text-align: left; hyphens: auto; orphans: 2; widows: 2; }
+strong { font-weight: 600; }
+.rubric, .hour em:only-child { color: #9e1b1b; }
+
+/* ---------- Cover ---------- */
+.cover { page: cover; height: 8.5in; box-sizing: border-box; padding: 1.6in 0.7in 0;
+         text-align: center; background: #f6f1e7; break-after: page; }
+.cover .cross { font-size: 30pt; color: #9e1b1b; }
+.cover .kicker { letter-spacing: 0.35em; text-transform: uppercase; font-size: 9pt; color: #6b6257; margin-top: 0.4in; }
+.cover h1 { font-weight: 400; font-size: 30pt; line-height: 1.05; margin: 0.15in 0 0; }
+.cover h1 span { font-size: 22pt; color: #6b6257; }
+.cover .rule { width: 1.2in; border-top: 1px solid #b8912f; margin: 0.35in auto; }
+.cover p { text-align: center; }
+.cover .contents-line { font-style: italic; color: #4a443c; line-height: 1.6; }
+.cover .motto { margin-top: 1.4in; font-variant: small-caps; letter-spacing: 0.08em; color: #6b6257; }
+
+/* ---------- Contents ---------- */
+.toc { page: toc; break-after: page; }
+.toc h2 { font-weight: 400; font-size: 18pt; margin: 0 0 0.2in; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0 0 3pt; font-size: 9.5pt; }
+.toc a { color: inherit; text-decoration: none; }
+.toc a::after { content: leader(". ") target-counter(attr(href), page); color: #6b6257; }
+.toc .swatch { display: inline-block; width: 5pt; height: 5pt; border-radius: 50%; margin-right: 5pt; vertical-align: 1pt; }
+.toc .toc-date { display: inline-block; width: 14pt; font-weight: 600; }
+
+/* ---------- Day ---------- */
+.day { break-before: page; }
+.day-head { border-left: 4pt solid var(--lit); padding: 2pt 0 2pt 9pt; margin-bottom: 0.22in; }
+.day-date { string-set: dayname content(); text-transform: uppercase; letter-spacing: 0.14em; font-size: 8pt; color: #6b6257; }
+.day-title { font-weight: 500; font-size: 17pt; line-height: 1.15; margin: 3pt 0 4pt; }
+.day-meta { font-size: 8.5pt; color: #6b6257; }
+.day-meta span { margin-right: 8pt; }
+.pill { border: 0.7pt solid var(--lit); color: var(--lit); border-radius: 8pt; padding: 0 6pt; }
+
+.part { margin-top: 0.25in; }
+.part.hour, .part.night { break-before: page; }
+.day-head + .part.hour { break-before: auto; }
+.part-title { font-weight: 400; font-size: 9pt; letter-spacing: 0.3em; text-transform: uppercase;
+              color: var(--lit); text-align: center; margin: 0 0 0.16in; break-after: avoid; }
+.part-title span { border-bottom: 0.6pt solid var(--lit); padding-bottom: 2pt; }
+
+.hour h4 { font-size: 10.5pt; font-weight: 600; color: #9e1b1b; margin: 0.16in 0 3pt; break-after: avoid; }
+.hour h4 .subhead { font-weight: 400; font-style: italic; color: #4a443c; }
+
+.reading { margin-bottom: 0.16in; }
+.reading h3 { font-size: 10.5pt; font-weight: 600; color: #9e1b1b; margin: 0 0 3pt; break-after: avoid; }
+.reading h3 .cit { font-weight: 400; font-style: italic; color: #4a443c; margin-left: 4pt; }
+.reading h4 { font-size: 10pt; font-weight: 600; margin: 6pt 0 2pt; }
+
+.reflection-body p { text-indent: 1.2em; margin: 0 0 0.25em; text-align: justify; }
+.reflection-body p:first-child { text-indent: 0; }
+.saint-name { font-weight: 500; font-size: 13pt; margin: 0 0 6pt; text-align: center; }
+.saint-notes { font-size: 9.5pt; font-style: italic; color: #4a443c; border-left: 1pt solid #d8cfbf;
+               padding-left: 8pt; margin-bottom: 0.14in; }
+.saint-notes h4 { font-style: normal; font-size: 9.5pt; margin: 4pt 0; }
+.saint-region { text-align: center; font-size: 8.5pt; font-style: italic; color: #6b6257; margin: -3pt 0 8pt; }

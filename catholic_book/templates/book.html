@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}, {{ year }} · Daily Prayer</title>
+<style>
+@page { size: {{ page_size }}; }
+{{ css | safe }}
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="cross">✠</div>
+  <div class="kicker">Daily Prayer</div>
+  <h1>{{ title }}<br><span>{{ year }}</span></h1>
+  <div class="rule"></div>
+  <p class="contents-line">Morning Prayer · The Mass of the Day · Gospel Reflection<br>
+    Saint of the Day · Night Prayer</p>
+  <p class="motto">Ad maiorem Dei gloriam</p>
+</section>
+
+<section class="toc">
+  <h2>Contents</h2>
+  <ul>
+  {% for day in days %}
+    <li>
+      <a href="#{{ day.anchor }}">
+        <span class="swatch" style="background: {{ day.color_hex }}"></span>
+        <span class="toc-date">{{ day.date.day }}</span>
+        <span class="toc-name">{{ day.celebration or day.label }}</span>
+      </a>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+
+{% for day in days %}
+<article class="day" id="{{ day.anchor }}" style="--lit: {{ day.color_hex }}">
+  <header class="day-head">
+    <div class="day-date">{{ day.label }}</div>
+    <h1 class="day-title">{{ day.celebration or day.label }}</h1>
+    <div class="day-meta">
+      {% if day.color %}<span class="pill">{{ day.color | capitalize }}</span>{% endif %}
+      {% if day.lectionary %}<span>{{ day.lectionary }}</span>{% endif %}
+    </div>
+  </header>
+
+  {% if day.morning_html %}
+  <section class="part hour">
+    <h2 class="part-title"><span>Morning Prayer</span></h2>
+    {{ day.morning_html | safe }}
+  </section>
+  {% endif %}
+
+  {% if day.readings %}
+  <section class="part mass">
+    <h2 class="part-title"><span>Readings at Mass</span></h2>
+    {% for r in day.readings %}
+      <div class="reading">
+        <h3>{{ r.name }}{% if r.citation %} <span class="cit">{{ r.citation }}</span>{% endif %}</h3>
+        {{ r.html | safe }}
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if day.gospel_reflection_html %}
+  <section class="part reflection">
+    <h2 class="part-title"><span>Reflection on the Gospel</span></h2>
+    <div class="reflection-body">{{ day.gospel_reflection_html | safe }}</div>
+  </section>
+  {% endif %}
+
+  {% if day.saint_name %}
+  <section class="part saint">
+    <h2 class="part-title"><span>{{ day.saint_label }}</span></h2>
+    <h3 class="saint-name">{{ day.saint_name }}</h3>
+    {% if day.saint_region %}<p class="saint-region">Commemorated in {{ day.saint_region }}</p>{% endif %}
+    {% if day.saint_notes_html %}<div class="saint-notes">{{ day.saint_notes_html | safe }}</div>{% endif %}
+    {% if day.saint_reflection_html %}<div class="reflection-body">{{ day.saint_reflection_html | safe }}</div>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if day.night_html %}
+  <section class="part hour night">
+    <h2 class="part-title"><span>Night Prayer</span></h2>
+    {{ day.night_html | safe }}
+  </section>
+  {% endif %}
+</article>
+{% endfor %}
+
+</body>
+</html>

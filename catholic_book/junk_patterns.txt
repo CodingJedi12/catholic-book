@@ -1,0 +1,31 @@
+# Lines that are website chrome, not prayer text.
+# One regular expression per line, matched (case-insensitive) against the
+# WHOLE line after trimming whitespace and trailing punctuation — so
+# "listen" here would NOT remove "Listen to my prayer, O Lord".
+# Add new ones whenever the build's "check" step flags something.
+
+# audio / video / podcasts
+how to listen
+listen (now|here|online|to (this|the|today'?s) (podcast|audio|recording|reading|reflection|episode)s?)
+(click|tap) (here|to listen|to play|to watch).*
+.*\bpodcast\b.*
+(watch|play|view)( the| this)? (video|audio|reflection|clip)s?( here| now)?
+(watch|play) (here|now|online)
+.*\b(video|audio) (reflection|version|recording|player)\b.*
+(audio|video|mp3|download( mp3| audio)?)
+spoken word.*
+(listen|watch) (and|&|or) (listen|watch|read)
+
+# site navigation / promos
+.*preview of universalis.*
+get (the|our) apps?.*
+get universalis.*
+(donate|tweet|share|print|email|subscribe|sign up|follow us|read more|see more)
+.*\bshow qr code\b.*
+(other days|pages|links|calendar|today)
+(en español|ver|lecturas.*|lecturas en español)
+daily readings? (in your inbox|by e-?mail|email).*
+.*\bclick here\b.*
+.*\bcookies?\b.*privacy.*
+View Calendar
+Get Daily Readings E-mails
