@@ -31,6 +31,7 @@ class Day:
     morning_html: str = ""
     night_html: str = ""
     readings: list = field(default_factory=list)
+    reading_sets: list = field(default_factory=list)  # [{label, lectionary, note, readings}]
     gospel_reflection_html: str = ""
     saint_name: str = ""
     saint_label: str = "Saint of the Day"
@@ -50,6 +51,58 @@ class Day:
     @property
     def color_hex(self) -> str:
         return COLORS.get(self.color, "#7a6a4f")
+
+
+def apply_readings(day: Day, mass, llm: Reflector, sections: set[str]) -> None:
+    """Put NABRE readings (and the Gospel reflection built from them) on a day."""
+    day.lectionary = mass.lectionary
+    if "mass" in sections:
+        day.readings = [asdict(r) for r in mass.readings]
+        sets = mass.options or [mass]
+        day.reading_sets = [{
+            "label": o.label if len(sets) > 1 else "",
+            "lectionary": o.lectionary if len(sets) > 1 else "",
+            "note": o.note,
+            "readings": [asdict(r) for r in o.readings],
+        } for o in sets]
+    if "scripture" in sections:
+        gospel = mass.gospel
+        first = mass.first_reading.text if mass.first_reading else ""
+        text = llm.scripture(day.label, gospel.citation, gospel.text, first)
+        day.gospel_reflection_html = to_html(text)
+    if "Mass readings" in day.warnings:
+        day.warnings.remove("Mass readings")
+
+
+RETRY_WAITS = [30, 60, 120, 300, 600]  # seconds; stays at the last value after that
+
+
+def retry_readings(days: list[Day], f: Fetcher, llm: Reflector, sections: set[str],
+                   max_wait_minutes: float | None) -> None:
+    """Keep asking USCCB for missing days until every one has its readings."""
+    import time
+    started = time.monotonic()
+    rnd = 0
+    while True:
+        missing = [d for d in days if "Mass readings" in d.warnings]
+        if not missing:
+            return
+        wait = RETRY_WAITS[min(rnd, len(RETRY_WAITS) - 1)]
+        elapsed_min = (time.monotonic() - started) / 60
+        if max_wait_minutes is not None and elapsed_min + wait / 60 > max_wait_minutes:
+            raise SystemExit(
+                f"\nStill missing NABRE readings for: {', '.join(f'{d.date:%b %d}' for d in missing)}."
+                "\nNo PDF written. Everything fetched so far is saved; run the same command again later.")
+        print(f"\nWaiting {wait // 60 or wait}{' min' if wait >= 60 else ' s'} before retrying USCCB for "
+              + ", ".join(f"{d.date:%b %d}" for d in missing) + " (Ctrl+C to stop; progress is saved)")
+        time.sleep(wait)
+        rnd += 1
+        usccb.reset_feed()  # pick up a fresh copy of the RSS feed too
+        for day in missing:
+            mass = usccb.get_readings(f, day.date)
+            if mass.ok:
+                print(f"  ✓ got readings for {day.date:%b %d}")
+                apply_readings(day, mass, llm, sections)
 
 
 def build_day(d: date, f: Fetcher, llm: Reflector, region: str, sections: set[str]) -> Day:
@@ -74,28 +127,13 @@ def build_day(d: date, f: Fetcher, llm: Reflector, region: str, sections: set[st
     if "mass" in sections or "scripture" in sections:
         mass = usccb.get_readings(f, d)
         if not mass.ok:
-            alt = universalis.get_mass_readings(f, d, region)
-            if alt.ok:
-                print("  (Mass readings from Universalis instead of USCCB)")
-                mass = alt
-        day.lectionary = mass.lectionary
-        if "mass" in sections:
-            day.readings = [asdict(r) for r in mass.readings]
-            if not mass.ok:
-                day.warnings.append("Mass readings")
+            print("  … NABRE readings not available yet; will keep retrying at the end")
+            day.warnings.append("Mass readings")
+        else:
+            apply_readings(day, mass, llm, sections)
 
     # Universalis names every day consistently; USCCB is the fallback.
     day.celebration = about.celebration or celebration_from_hours or (mass.title if mass else "")
-
-    if "scripture" in sections and mass:
-        gospel = mass.gospel
-        if gospel and len(gospel.text) >= 250:
-            first = mass.first_reading.text if mass.first_reading else ""
-            text = llm.scripture(day.label, gospel.citation, gospel.text, first)
-            day.gospel_reflection_html = to_html(text)
-        else:
-            print("  ! couldn't find the full Gospel text; skipping the Gospel reflection")
-            day.warnings.append("Gospel reflection")
 
     if "saint" in sections:
         source = about.extra.get("source", "")
@@ -113,7 +151,8 @@ def build_day(d: date, f: Fetcher, llm: Reflector, region: str, sections: set[st
         else:
             text = llm.saint(day.label, day.saint_name or day.celebration, about.description_text,
                              optional=[] if source else optional)
-        if text and not about.description_text:
+        model_chose = source == "" or (source == "optional" and not about.description_text)
+        if text and model_chose:
             # Model was asked to choose the saint; first line is the name.
             first, _, rest = text.partition("\n")
             if 0 < len(first) < 90 and rest.strip():
@@ -128,7 +167,8 @@ def build_day(d: date, f: Fetcher, llm: Reflector, region: str, sections: set[st
 def build_range(start: date, end: date, *, out: Path, cache_dir: Path, llm: Reflector,
                 region: str = "usa", page_size: str = "half-letter",
                 sections: set[str] | None = None, refresh: bool = False,
-                save_html: bool = False, delay: float = 1.0) -> Path:
+                save_html: bool = False, delay: float = 1.0,
+                max_wait_minutes: float | None = None) -> Path:
     sections = sections or {"morning", "mass", "scripture", "saint", "night"}
     f = Fetcher(cache_dir, delay=delay, refresh=refresh)
 
@@ -141,6 +181,10 @@ def build_range(start: date, end: date, *, out: Path, cache_dir: Path, llm: Refl
             print(f"  ! missing: {', '.join(day.warnings)}")
         built.append(day)
         d += timedelta(days=1)
+
+
+    if {"mass", "scripture"} & sections:
+        retry_readings(built, f, llm, sections, max_wait_minutes)
 
     snap = cache_dir / "booklets" / f"{start.isoformat()}_{end.isoformat()}.json"
     snap.parent.mkdir(parents=True, exist_ok=True)
@@ -155,7 +199,7 @@ def check(days: list[Day]) -> None:
     found = []
     for day in days:
         parts = [day.morning_html, day.night_html, day.saint_notes_html,
-                 *(r["html"] for r in day.readings)]
+                 *(r["html"] for st in day.reading_sets for r in st["readings"])]
         for frag in parts:
             for line in suspicious_lines(frag):
                 found.append((day.date, line))

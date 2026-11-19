@@ -27,5 +27,8 @@ get universalis.*
 daily readings? (in your inbox|by e-?mail|email).*
 .*\bclick here\b.*
 .*\bcookies?\b.*privacy.*
-View Calendar
-Get Daily Readings E-mails
+
+# USCCB readings page buttons
+view( the)? calendar
+get( the)? daily readings?( e-?mails?)?( every (morning|day))?
+daily readings( calendar)?

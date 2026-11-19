@@ -53,14 +53,23 @@
   </section>
   {% endif %}
 
-  {% if day.readings %}
+  {% if day.reading_sets %}
   <section class="part mass">
     <h2 class="part-title"><span>Readings at Mass</span></h2>
-    {% for r in day.readings %}
-      <div class="reading">
-        <h3>{{ r.name }}{% if r.citation %} <span class="cit">{{ r.citation }}</span>{% endif %}</h3>
-        {{ r.html | safe }}
-      </div>
+    {% for set in day.reading_sets %}
+      {% if set.label %}
+        <div class="mass-option">
+          <h3 class="option-title">{% if not loop.first %}or: {% endif %}{{ set.label }}</h3>
+          {% if set.lectionary %}<div class="option-meta">{{ set.lectionary }}</div>{% endif %}
+        </div>
+      {% endif %}
+      {% if set.note %}<p class="selection-note">{{ set.note }}</p>{% endif %}
+      {% for r in set.readings %}
+        <div class="reading">
+          <h3>{{ r.name }}{% if r.citation %} <span class="cit">{{ r.citation }}</span>{% endif %}</h3>
+          {{ r.html | safe }}
+        </div>
+      {% endfor %}
     {% endfor %}
   </section>
   {% endif %}

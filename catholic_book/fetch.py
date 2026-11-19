@@ -61,10 +61,10 @@ class Fetcher:
         h = hashlib.sha1(url.encode()).hexdigest()[:16]
         return self.cache_dir / "http" / f"{h}.html"
 
-    def get(self, url: str) -> str | None:
+    def get(self, url: str, use_cache: bool = True) -> str | None:
         """Return page HTML, or None if it couldn't be fetched."""
         path = self._path(url)
-        if path.exists() and not self.refresh:
+        if use_cache and path.exists() and not self.refresh:
             return fix_mojibake(path.read_text(encoding="utf-8"))  # repairs older cached pages
 
         wait = self.delay - (time.monotonic() - self._last)
