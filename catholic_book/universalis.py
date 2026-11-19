@@ -176,6 +176,8 @@ def get_hour(f: Fetcher, d: date, which: str, region: str = "usa") -> tuple[Hour
 
 WEEKDAY = re.compile(r"\b(of|in) (the )?week\b|\bweekday\b|^(monday|tuesday|wednesday|thursday|"
                      r"friday|saturday|sunday)\b(?!.*\b(saint|st\.?|blessed|our lady)\b)", re.I)
+# US civil observances with proper Masses but no saint: pick a saint as on a weekday.
+CIVIL = re.compile(r"^(thanksgiving|independence) day\b", re.I)
 _TITLES = re.compile(r"\b(saints?|st\.?|sts\.?|blessed|bl\.?|pope|priest|bishop|martyrs?|"
                      r"virgin|abbot|religious|doctor|of the church|and|companions?|his|her)\b", re.I)
 
@@ -197,7 +199,7 @@ def _pick_saint_section(sections, celebration: str, optional: list[str]):
     main = [(h, b) for h, b in sections if not is_other(h)]
     others = [(h, b) for h, b in sections if is_other(h)]
 
-    if celebration and not WEEKDAY.search(celebration):
+    if celebration and not WEEKDAY.search(celebration) and not CIVIL.search(celebration):
         for h, b in main:
             if _matches(h, celebration):
                 return h, b, "celebration"
